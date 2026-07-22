@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Popular Books - Library Management{% endblock %}
+
+{% block content %}
+<style>
+    .page-header-gradient {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(240, 147, 251, 0.3);
+    }
+    
+    .book-card {
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .book-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+    
+    .book-cover {
+        width: 100%;
+        height: 300px;
+        object-fit: cover;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .book-rank {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    
+    .rating-stars {
+        color: #ffc107;
+        font-size: 1.2rem;
+    }
+    
+    .borrow-count {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        display: inline-block;
+    }
+</style>
+
+<div class="page-header-gradient">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h2 mb-2 fw-bold">🔥 Popular Books</h1>
+            <p class="mb-0 opacity-75">Most borrowed books in our library</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4" id="popularBooksContainer">
+    <!-- Popular books will be loaded here -->
+</div>
+
+<div class="text-center mt-5" id="loadingIndicator">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2">Loading popular books...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadPopularBooks();
+    });
+
+    function loadPopularBooks() {
+        fetch('/api/popular-books/')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loadingIndicator').style.display = 'none';
+            displayPopularBooks(data);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('loadingIndicator').innerHTML = 
+                '<p class="text-danger">Error loading popular books</p>';
+        });
+    }
+
+    function displayPopularBooks(books) {
+        const container = document.getElementById('popularBooksContainer');
+        container.innerHTML = '';
+
+        if (books.length === 0) {
+            container.innerHTML = '<div class="col-12"><p class="text-center text-muted">No books borrowed yet</p></div>';
+            return;
+        }
+
+        books.forEach((book, index) => {
+            const col = document.createElement('div');
+            col.className = 'col-lg-4 col-md-6';
+            
+            const stars = '⭐'.repeat(Math.floor(book.average_rating || 0));
+            const coverImage = book.cover_image || 'https://via.placeholder.com/300x400?text=' + encodeURIComponent(book.title);
+            
+            col.innerHTML = `
+                <div class="card book-card">
+                    <div class="position-relative">
+                        <img src="${coverImage}" class="book-cover" alt="${book.title}" 
+                             onerror="this.src='https://via.placeholder.com/300x400?text=${encodeURIComponent(book.title)}'">
+                        <div class="book-rank">#${index + 1}</div>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold">${book.title}</h5>
+                        <p class="text-muted mb-2">by ${book.author}</p>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="rating-stars">${stars || '☆☆☆☆☆'}</span>
+                            <span class="badge bg-primary">${book.genre}</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="borrow-count">
+                                <i class="fas fa-book-reader"></i> ${book.times_borrowed || 0} borrows
+                            </span>
+                            <span class="badge ${book.available_copies > 0 ? 'bg-success' : 'bg-danger'}">
+                                ${book.available_copies > 0 ? 'Available' : 'Not Available'}
+                            </span>
+                        </div>
+                        ${book.description ? `<p class="text-muted small mt-2">${book.description.substring(0, 100)}...</p>` : ''}
+                    </div>
+                </div>
+            `;
+            container.appendChild(col);
+        });
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

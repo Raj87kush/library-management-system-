@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+
+{% block title %}Borrow/Return - Library Management{% endblock %}
+
+{% block content %}
+<style>
+    .page-header-gradient {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
+    }
+</style>
+
+<div class="page-header-gradient">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h2 mb-2 fw-bold">🔄 Borrow/Return Management</h1>
+            <p class="mb-0 opacity-75">Handle book transactions</p>
+        </div>
+        <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#borrowBookModal">
+            <i class="fas fa-plus"></i> Borrow Book
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Book</th>
+                        <th>Author</th>
+                        <th>Borrow Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Days Overdue</th>
+                        <th>Late Fee</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="borrowRecordsTableBody">
+                    <!-- Borrow records will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Borrow Book Modal -->
+<div class="modal fade" id="borrowBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Borrow Book</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="borrowBookForm">
+                    <div class="mb-3">
+                        <label for="memberSelect" class="form-label">Member</label>
+                        <select class="form-select" id="memberSelect" required>
+                            <option value="">Select a member</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bookSelect" class="form-label">Book</label>
+                        <select class="form-select" id="bookSelect" required>
+                            <option value="">Select a book</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dueDate" class="form-label">Due Date</label>
+                        <input type="datetime-local" class="form-control" id="dueDate" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="borrowBookBtn">Borrow Book</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let borrowRecords = [];
+    let books = [];
+    let members = [];
+
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadBorrowRecords();
+        loadBooks();
+        loadMembers();
+        setDefaultDueDate();
+    });
+
+    // Borrow book
+    document.getElementById('borrowBookBtn').addEventListener('click', function() {
+        const formData = {
+            book_id: parseInt(document.getElementById('bookSelect').value),
+            member_id: parseInt(document.getElementById('memberSelect').value),
+            due_date: document.getElementById('dueDate').value
+        };
+
+        fetch('/api/borrow/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.id) {
+                bootstrap.Modal.getInstance(document.getElementById('borrowBookModal')).hide();
+                document.getElementById('borrowBookForm').reset();
+                setDefaultDueDate();
+                loadBorrowRecords();
+                loadBooks(); // Refresh books to update available copies
+                showAlert('Book borrowed successfully!', 'success');
+            } else {
+                showAlert(data.error || 'Error borrowing book', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error borrowing book', 'danger');
+        });
+    });
+
+    function loadBorrowRecords() {
+        fetch('/api/borrow-records/')
+        .then(response => response.json())
+        .then(data => {
+            borrowRecords = data;
+            displayBorrowRecords(borrowRecords);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error loading borrow records', 'danger');
+        });
+    }
+
+    function loadBooks() {
+        fetch('/api/books/')
+        .then(response => response.json())
+        .then(data => {
+            books = data;
+            populateBookSelect();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    function loadMembers() {
+        fetch('/api/members/')
+        .then(response => response.json())
+        .then(data => {
+            members = data;
+            populateMemberSelect();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    function populateBookSelect() {
+        const select = document.getElementById('bookSelect');
+        select.innerHTML = '<option value="">Select a book</option>';
+        
+        books.filter(book => book.available_copies > 0).forEach(book => {
+            const option = document.createElement('option');
+            option.value = book.id;
+            option.textContent = `${book.title} by ${book.author} (${book.available_copies} available)`;
+            select.appendChild(option);
+        });
+    }
+
+    function populateMemberSelect() {
+        const select = document.getElementById('memberSelect');
+        select.innerHTML = '<option value="">Select a member</option>';
+        
+        members.forEach(member => {
+            const option = document.createElement('option');
+            option.value = member.id;
+            option.textContent = member.name;
+            select.appendChild(option);
+        });
+    }
+
+    function displayBorrowRecords(records) {
+        const tbody = document.getElementById('borrowRecordsTableBody');
+        tbody.innerHTML = '';
+
+        records.forEach(record => {
+            const row = document.createElement('tr');
+            const borrowDate = new Date(record.borrow_date).toLocaleDateString();
+            const dueDate = new Date(record.due_date).toLocaleDateString();
+            const returnDate = record.return_date ? new Date(record.return_date).toLocaleDateString() : '-';
+            const status = record.is_returned ? 'Returned' : 'Borrowed';
+            const isOverdue = record.is_overdue || false;
+            const daysOverdue = record.days_overdue || 0;
+            const lateFee = record.late_fee || 0;
+            
+            // Status badge color
+            let statusClass = 'bg-success';
+            let statusText = status;
+            if (!record.is_returned && isOverdue) {
+                statusClass = 'bg-danger';
+                statusText = 'Overdue';
+            } else if (!record.is_returned) {
+                statusClass = 'bg-warning';
+            }
+            
+            // Late fee display
+            let lateFeeDisplay = '-';
+            if (lateFee > 0) {
+                const paidBadge = record.late_fee_paid ? 
+                    '<span class="badge bg-success ms-2">Paid</span>' : 
+                    '<span class="badge bg-danger ms-2">Unpaid</span>';
+                lateFeeDisplay = `<span class="text-danger fw-bold">$${lateFee.toFixed(2)}</span> ${paidBadge}`;
+            }
+            
+            row.innerHTML = `
+                <td>${record.member_name}</td>
+                <td>${record.book_title}</td>
+                <td>${record.book_author}</td>
+                <td>${borrowDate}</td>
+                <td class="${isOverdue && !record.is_returned ? 'text-danger fw-bold' : ''}">${dueDate}</td>
+                <td>${returnDate}</td>
+                <td>${daysOverdue > 0 ? `<span class="badge bg-danger">${daysOverdue} days</span>` : '<span class="text-success">On time</span>'}</td>
+                <td>${lateFeeDisplay}</td>
+                <td>
+                    <span class="badge ${statusClass}">
+                        ${statusText}
+                    </span>
+                </td>
+                <td>
+                    ${!record.is_returned ? 
+                        `<button class="btn btn-sm btn-outline-success" onclick="returnBook(${record.id})">
+                            <i class="fas fa-undo"></i> Return
+                        </button>` : 
+                        '<span class="text-muted">-</span>'
+                    }
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function returnBook(recordId) {
+        if (confirm('Are you sure you want to return this book?')) {
+            fetch('/api/return/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    borrow_record_id: recordId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.id) {
+                    loadBorrowRecords();
+                    loadBooks(); // Refresh books to update available copies
+                    
+                    // Show late fee message if applicable
+                    if (data.late_fee_calculated && data.late_fee_calculated > 0) {
+                        showAlert(
+                            `Book returned successfully! Late fee charged: $${data.late_fee_calculated.toFixed(2)} (${data.days_overdue} days overdue)`, 
+                            'warning'
+                        );
+                    } else {
+                        showAlert('Book returned successfully!', 'success');
+                    }
+                } else {
+                    showAlert(data.error || 'Error returning book', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('Error returning book', 'danger');
+            });
+        }
+    }
+
+    function setDefaultDueDate() {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 14); // 2 weeks from now
+        document.getElementById('dueDate').value = dueDate.toISOString().slice(0, 16);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.main-content').insertBefore(alertDiv, document.querySelector('.main-content').firstChild);
+    }
+</script>
+{% endblock %}

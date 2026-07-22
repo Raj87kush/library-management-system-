@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Library Management{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .dashboard-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+    
+    .stat-card-1 {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+    
+    .stat-card-2 {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        box-shadow: 0 10px 30px rgba(240, 147, 251, 0.4);
+    }
+    
+    .stat-card-3 {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+    }
+    
+    .stat-card-4 {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        box-shadow: 0 10px 30px rgba(67, 233, 123, 0.4);
+    }
+    
+    .quick-action-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        height: 100%;
+    }
+    
+    .quick-action-card:hover {
+        transform: translateY(-10px);
+        border-color: #667eea;
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+    }
+    
+    .quick-action-icon {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .quick-action-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .quick-action-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+</style>
+
+<div class="dashboard-header">
+    <h1 class="display-4 fw-bold mb-2">📊 Dashboard</h1>
+    <p class="lead mb-0">Welcome to your Library Management System</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-1">
+            <div class="stat-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="text-xs font-weight-bold text-uppercase mb-2" style="opacity: 0.9;">Total Books</div>
+            <div class="h2 mb-0 fw-bold">{{ total_books }}</div>
+            <small style="opacity: 0.8;">In Library Collection</small>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-2">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="text-xs font-weight-bold text-uppercase mb-2" style="opacity: 0.9;">Total Members</div>
+            <div class="h2 mb-0 fw-bold">{{ total_members }}</div>
+            <small style="opacity: 0.8;">Registered Users</small>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-3">
+            <div class="stat-icon">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <div class="text-xs font-weight-bold text-uppercase mb-2" style="opacity: 0.9;">Active Borrows</div>
+            <div class="h2 mb-0 fw-bold">{{ active_borrows }}</div>
+            <small style="opacity: 0.8;">Currently Borrowed</small>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card stat-card-4">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="text-xs font-weight-bold text-uppercase mb-2" style="opacity: 0.9;">Overdue Books</div>
+            <div class="h2 mb-0 fw-bold">{{ overdue_books }}</div>
+            <small style="opacity: 0.8;">Need Attention</small>
+        </div>
+    </div>
+</div>
+
+<!-- New Statistics Row -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-4 col-md-6">
+        <div class="card border-0 shadow-sm" style="border-left: 4px solid #ffc107 !important;">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="stat-icon-small" style="font-size: 2.5rem; color: #ffc107;">
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="text-muted small text-uppercase fw-bold">Total Reviews</div>
+                        <div class="h3 mb-0 fw-bold">{{ total_reviews }}</div>
+                        <small class="text-muted">Avg Rating: {{ average_rating }}⭐</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+        <div class="card border-0 shadow-sm" style="border-left: 4px solid #17a2b8 !important;">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="stat-icon-small" style="font-size: 2.5rem; color: #17a2b8;">
+                            <i class="fas fa-bookmark"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="text-muted small text-uppercase fw-bold">Pending Reservations</div>
+                        <div class="h3 mb-0 fw-bold">{{ pending_reservations }}</div>
+                        <small class="text-muted">Waiting for books</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+        <div class="card border-0 shadow-sm" style="border-left: 4px solid #28a745 !important;">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="stat-icon-small" style="font-size: 2.5rem; color: #28a745;">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="text-muted small text-uppercase fw-bold">System Status</div>
+                        <div class="h3 mb-0 fw-bold text-success">Active</div>
+                        <small class="text-muted">All systems operational</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <h5 class="card-title mb-0 fw-bold">⚡ Quick Actions</h5>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="quick-action-card">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <h5 class="fw-bold mb-3">Manage Books</h5>
+                    <p class="text-muted mb-3">Add, edit, or remove books from your library</p>
+                    <a href="{% url 'books_page' %}" class="quick-action-btn">
+                        Go to Books
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="quick-action-card">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5 class="fw-bold mb-3">Manage Members</h5>
+                    <p class="text-muted mb-3">View and manage library members</p>
+                    <a href="{% url 'members_page' %}" class="quick-action-btn">
+                        Go to Members
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="quick-action-card">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <h5 class="fw-bold mb-3">Borrow/Return</h5>
+                    <p class="text-muted mb-3">Handle book transactions</p>
+                    <a href="{% url 'borrow_page' %}" class="quick-action-btn">
+                        Go to Transactions
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="quick-action-card">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-cog"></i>
+                    </div>
+                    <h5 class="fw-bold mb-3">Admin Panel</h5>
+                    <p class="text-muted mb-3">Advanced system management</p>
+                    <a href="/admin/" class="quick-action-btn" target="_blank">
+                        Open Admin
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
